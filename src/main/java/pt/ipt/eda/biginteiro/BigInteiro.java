@@ -1,6 +1,7 @@
 package pt.ipt.eda.biginteiro;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * Representação imutável de um número inteiro com sinal e precisão arbitrária.
@@ -233,8 +234,15 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      */
     @Override
     public int compareTo(BigInteiro val) {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): compareTo(BigInteiro)");
+        Objects.requireNonNull(val, "O valor a comparar não pode ser null.");
+        if (this.sinal != val.sinal) {
+            return Integer.compare(this.sinal, val.sinal);
+        }
+        if (this.sinal == 0) {
+            return 0;
+        }
+        int comparacao = compararMagnitude(this.digitos, val.digitos);
+        return this.sinal > 0 ? comparacao : -comparacao;
     }
 
     /**
@@ -245,8 +253,7 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @throws NullPointerException se {@code val} for {@code null}
      */
     public BigInteiro minimo(BigInteiro val) {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): minimo(BigInteiro)");
+        return this.compareTo(val) <= 0 ? this : val;
     }
 
     /**
@@ -257,8 +264,7 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @throws NullPointerException se {@code val} for {@code null}
      */
     public BigInteiro maximo(BigInteiro val) {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): maximo(BigInteiro)");
+        return this.compareTo(val) >= 0 ? this : val;
     }
 
     /**
@@ -269,8 +275,13 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      */
     @Override
     public boolean equals(Object x) {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): equals(Object)");
+        if (this == x) {
+            return true;
+        }
+        if (!(x instanceof BigInteiro outro)) {
+            return false;
+        }
+        return this.sinal == outro.sinal && Arrays.equals(this.digitos, outro.digitos);
     }
 
     /**
@@ -280,8 +291,7 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      */
     @Override
     public int hashCode() {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): hashCode()");
+        return 31 * Integer.hashCode(this.sinal) + Arrays.hashCode(this.digitos);
     }
 
     /**
@@ -483,8 +493,15 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @return negativo se {@code a < b}, {@code 0} se iguais, positivo se {@code a > b}
      */
     private static int compararMagnitude(int[] a, int[] b) {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): compararMagnitude");
+        if (a.length != b.length) {
+            return Integer.compare(a.length, b.length);
+        }
+        for (int i = a.length - 1; i >= 0; i--) {
+            if (a[i] != b[i]) {
+                return Integer.compare(a[i], b[i]);
+            }
+        }
+        return 0;
     }
 
     /**
