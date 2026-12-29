@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -147,10 +148,72 @@ class BigInteiroPart1Test {
     }
 
     @Test
-    @Disabled("Milestones 3–5 por implementar na Parte 1 (Xico)")
+    void compareToComparaSinaisETamanhosCorretamente() {
+        BigInteiro negGrande = new BigInteiro("-10000000000000000000");
+        BigInteiro negPequeno = new BigInteiro("-5");
+        BigInteiro zero = new BigInteiro("-000");
+        BigInteiro posPequeno = new BigInteiro("5");
+        BigInteiro posGrande = new BigInteiro("10000000000000000000");
+
+        assertTrue(negGrande.compareTo(negPequeno) < 0);
+        assertTrue(negPequeno.compareTo(zero) < 0);
+        assertTrue(zero.compareTo(posPequeno) < 0);
+        assertTrue(posPequeno.compareTo(posGrande) < 0);
+
+        assertTrue(posGrande.compareTo(posPequeno) > 0);
+        assertTrue(negPequeno.compareTo(negGrande) > 0);
+
+        assertEquals(0, zero.compareTo(BigInteiro.ZERO));
+        assertEquals(0, posGrande.compareTo(new BigInteiro("0010000000000000000000")));
+        assertEquals(0, negGrande.compareTo(new BigInteiro("-10000000000000000000")));
+
+        // Mesmo número de blocos, diferença apenas no bloco menos significativo
+        assertTrue(new BigInteiro("1000000001").compareTo(new BigInteiro("1000000002")) < 0);
+        assertTrue(new BigInteiro("-1000000001").compareTo(new BigInteiro("-1000000002")) > 0);
+
+        assertThrows(NullPointerException.class, () -> posPequeno.compareTo(null));
+    }
+
+    @Test
+    void minimoEMaximoDevolvemValorCorreto() {
+        BigInteiro a = new BigInteiro("-500000000000");
+        BigInteiro b = new BigInteiro("500000000000");
+
+        assertEquals(a, a.minimo(b));
+        assertEquals(a, b.minimo(a));
+        assertEquals(b, a.maximo(b));
+        assertEquals(b, b.maximo(a));
+        assertEquals(BigInteiro.ZERO, BigInteiro.ZERO.minimo(new BigInteiro("0")));
+        assertEquals(BigInteiro.ZERO, BigInteiro.ZERO.maximo(new BigInteiro("-0")));
+
+        assertThrows(NullPointerException.class, () -> a.minimo(null));
+        assertThrows(NullPointerException.class, () -> a.maximo(null));
+    }
+
+    @Test
+    void equalsEHashCodeRespeitamContrato() {
+        BigInteiro a = new BigInteiro("12345678901234567890");
+        BigInteiro b = new BigInteiro("00012345678901234567890");
+        BigInteiro c = new BigInteiro("-12345678901234567890");
+
+        assertEquals(a, a);
+        assertEquals(a, b);
+        assertEquals(b, a);
+        assertEquals(a.hashCode(), b.hashCode());
+
+        assertEquals(BigInteiro.ZERO, new BigInteiro("-000"));
+        assertEquals(BigInteiro.ZERO.hashCode(), new BigInteiro("-000").hashCode());
+
+        assertNotEquals(a, c);
+        assertNotEquals(a, null);
+        assertNotEquals(a, "12345678901234567890");
+        assertNotEquals(BigInteiro.DEZ, Integer.valueOf(10));
+    }
+
+    @Test
+    @Disabled("Milestones 4–5 por implementar na Parte 1 (Xico)")
     void testesRestantesParte1PorImplementar() {
         // TODO (Parte 1 - Xico):
-        // - M3: compareTo(), equals(), hashCode(), minimo(), maximo()
         // - M4: add() e sub()
         // - M5: BigInteiro(long), valorDe(long), intValue(), longValue()
     }
