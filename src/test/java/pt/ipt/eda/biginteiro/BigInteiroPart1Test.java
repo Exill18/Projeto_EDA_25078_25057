@@ -4,26 +4,28 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Testes unitários da Parte 1 (Xico): construtores, exceções, conversões,
- * comparações, abs/negate e aritmética aditiva (add/sub).
+ * comparações, abs/negar e aritmética aditiva (add/sub).
  */
 class BigInteiroPart1Test {
 
     @Test
     void constantesEExcecaoEstaoDisponiveis() {
         assertNotNull(BigInteiro.ZERO);
-        assertNotNull(BigInteiro.ONE);
-        assertNotNull(BigInteiro.TWO);
-        assertNotNull(BigInteiro.TEN);
+        assertNotNull(BigInteiro.UM);
+        assertNotNull(BigInteiro.DOIS);
+        assertNotNull(BigInteiro.DEZ);
 
         assertEquals("0", BigInteiro.ZERO.toString());
-        assertEquals("1", BigInteiro.ONE.toString());
-        assertEquals("2", BigInteiro.TWO.toString());
-        assertEquals("10", BigInteiro.TEN.toString());
+        assertEquals("1", BigInteiro.UM.toString());
+        assertEquals("2", BigInteiro.DOIS.toString());
+        assertEquals("10", BigInteiro.DEZ.toString());
 
         assertThrows(InteiroNaoValido.class, () -> {
             throw new InteiroNaoValido("Valor inválido");
@@ -81,19 +83,75 @@ class BigInteiroPart1Test {
                 "12a3", "00a", "12.3", "12,3", " 123", "123 ", "12 3"
         };
 
-        for (String s : invalidos) {
-            assertThrows(InteiroNaoValido.class, () -> new BigInteiro(s),
-                    "Deveria lançar InteiroNaoValido para: " + s);
+        for (String texto : invalidos) {
+            assertThrows(InteiroNaoValido.class, () -> new BigInteiro(texto),
+                    "Deveria lançar InteiroNaoValido para: " + texto);
         }
     }
 
     @Test
-    @Disabled("Milestones 2–5 por implementar na Parte 1 (Xico)")
+    void absDevolveValorAbsolutoSemAlterarOriginal() {
+        BigInteiro negativo = new BigInteiro("-12345678901234567890");
+        BigInteiro absoluto = negativo.abs();
+
+        assertEquals("12345678901234567890", absoluto.toString());
+        assertEquals("-12345678901234567890", negativo.toString());
+        assertEquals("42", new BigInteiro("42").abs().toString());
+        assertEquals("0", BigInteiro.ZERO.abs().toString());
+    }
+
+    @Test
+    void negarInverteSinalSemAlterarOriginal() {
+        BigInteiro positivo = new BigInteiro("98765432109876543210");
+        BigInteiro negado = positivo.negar();
+
+        assertEquals("-98765432109876543210", negado.toString());
+        assertEquals("98765432109876543210", positivo.toString());
+        assertEquals("98765432109876543210", negado.negar().toString());
+        assertEquals("0", BigInteiro.ZERO.negar().toString());
+    }
+
+    @Test
+    void obterSinalDevolveMenosUmZeroOuUm() {
+        assertEquals(-1, new BigInteiro("-1").obterSinal());
+        assertEquals(-1, new BigInteiro("-999999999999999999999").obterSinal());
+        assertEquals(0, BigInteiro.ZERO.obterSinal());
+        assertEquals(0, new BigInteiro("-000").obterSinal());
+        assertEquals(1, new BigInteiro("1").obterSinal());
+        assertEquals(1, new BigInteiro("999999999999999999999").obterSinal());
+    }
+
+    @Test
+    void eZeroIdentificaZeroCorretamente() {
+        assertTrue(BigInteiro.ZERO.eZero());
+        assertTrue(new BigInteiro().eZero());
+        assertTrue(new BigInteiro("-0000").eZero());
+        assertFalse(BigInteiro.UM.eZero());
+        assertFalse(new BigInteiro("-1").eZero());
+        assertFalse(new BigInteiro("10000000000000000000").eZero());
+    }
+
+    @Test
+    void eParVerificaParidade() {
+        assertTrue(BigInteiro.ZERO.ePar());
+        assertTrue(BigInteiro.DOIS.ePar());
+        assertTrue(new BigInteiro("-2").ePar());
+        assertTrue(new BigInteiro("1000000000").ePar());
+        assertTrue(new BigInteiro("-12345678901234567890").ePar());
+
+        assertFalse(BigInteiro.UM.ePar());
+        assertFalse(new BigInteiro("-1").ePar());
+        assertFalse(new BigInteiro("999999999").ePar());
+        assertFalse(new BigInteiro("12345678901234567891").ePar());
+        assertFalse(new BigInteiro("-12345678901234567891").ePar());
+    }
+
+    @Test
+    @Disabled("Milestones 3–5 por implementar na Parte 1 (Xico)")
     void testesRestantesParte1PorImplementar() {
         // TODO (Parte 1 - Xico):
-        // - M2: abs(), negate(), signum(), isZero(), isEven()
-        // - M3: compareTo(), equals(), hashCode(), min(), max()
+        // - M3: compareTo(), equals(), hashCode(), minimo(), maximo()
         // - M4: add() e sub()
-        // - M5: BigInteiro(long), valueOf(long), intValue(), longValue()
+        // - M5: BigInteiro(long), valorDe(long), intValue(), longValue()
     }
 }
