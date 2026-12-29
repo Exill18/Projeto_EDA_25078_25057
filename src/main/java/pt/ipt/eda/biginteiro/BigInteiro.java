@@ -6,14 +6,14 @@ import java.util.Arrays;
  * Representação imutável de um número inteiro com sinal e precisão arbitrária.
  *
  * <p>A magnitude é armazenada num array de {@code int} em base {@code 1_000_000_000} (10^9)
- * em ordem <em>little-endian</em> ({@code digits[0]} corresponde aos 9 dígitos menos significativos).
- * O sinal é armazenado em {@code sign} ({@code -1} negativo, {@code 0} zero, {@code 1} positivo).</p>
+ * em ordem <em>little-endian</em> ({@code digitos[0]} corresponde aos 9 dígitos menos significativos).
+ * O sinal é armazenado em {@code sinal} ({@code -1} negativo, {@code 0} zero, {@code 1} positivo).</p>
  *
  * <p>Invariantes internos:</p>
  * <ul>
- *     <li>O valor zero é sempre representado por {@code sign == 0} e {@code digits = {0}}.</li>
- *     <li>Para {@code sign != 0}, o último elemento {@code digits[digits.length - 1]} é sempre maior que 0.</li>
- *     <li>Cada elemento {@code digits[i]} está sempre no intervalo {@code [0, 999_999_999]}.</li>
+ *     <li>O valor zero é sempre representado por {@code sinal == 0} e {@code digitos = {0}}.</li>
+ *     <li>Para {@code sinal != 0}, o último elemento {@code digitos[digitos.length - 1]} é sempre maior que 0.</li>
+ *     <li>Cada elemento {@code digitos[i]} está sempre no intervalo {@code [0, 999_999_999]}.</li>
  * </ul>
  */
 public final class BigInteiro implements Comparable<BigInteiro> {
@@ -22,7 +22,7 @@ public final class BigInteiro implements Comparable<BigInteiro> {
     private static final int BASE = 1_000_000_000;
 
     /** Número de dígitos decimais armazenados por cada bloco da base. */
-    private static final int BASE_DIGITS = 9;
+    private static final int DIGITOS_BASE = 9;
 
     /** Constante com o valor {@code 0}. */
     public static final BigInteiro ZERO = new BigInteiro(new int[]{0}, 0);
@@ -37,25 +37,25 @@ public final class BigInteiro implements Comparable<BigInteiro> {
     public static final BigInteiro TEN = new BigInteiro(new int[]{10}, 1);
 
     /** Magnitude em base 10^9, ordem little-endian. */
-    private final int[] digits;
+    private final int[] digitos;
 
     /** Sinal: {@code -1} (negativo), {@code 0} (zero) ou {@code 1} (positivo). */
-    private final int sign;
+    private final int sinal;
 
     /**
      * Construtor interno que normaliza automaticamente zeros à esquerda e garante os invariantes.
      *
-     * @param digits magnitude em base 10^9 (little-endian)
-     * @param sign   sinal pretendido ({@code -1}, {@code 0} ou {@code 1})
+     * @param digitos magnitude em base 10^9 (little-endian)
+     * @param sinal   sinal pretendido ({@code -1}, {@code 0} ou {@code 1})
      */
-    private BigInteiro(int[] digits, int sign) {
-        int[] normalized = trimLeadingZeros(digits);
-        if (normalized.length == 1 && normalized[0] == 0) {
-            this.digits = new int[]{0};
-            this.sign = 0;
+    private BigInteiro(int[] digitos, int sinal) {
+        int[] normalizados = trimLeadingZeros(digitos);
+        if (normalizados.length == 1 && normalizados[0] == 0) {
+            this.digitos = new int[]{0};
+            this.sinal = 0;
         } else {
-            this.digits = normalized;
-            this.sign = sign < 0 ? -1 : 1;
+            this.digitos = normalizados;
+            this.sinal = sinal < 0 ? -1 : 1;
         }
     }
 
@@ -67,8 +67,8 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * Construtor por defeito que cria um {@code BigInteiro} com o valor {@code 0}.
      */
     public BigInteiro() {
-        // TODO (Parte 1 - Xico): inicializar com 0 (sign = 0, digits = {0})
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): BigInteiro()");
+        this.digitos = new int[]{0};
+        this.sinal = 0;
     }
 
     /**
@@ -79,8 +79,53 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @throws InteiroNaoValido se {@code val} for {@code null}, vazia ou não representar um inteiro válido
      */
     public BigInteiro(String val) {
-        // TODO (Parte 1 - Xico): validar string, ler sinal, ignorar zeros à esquerda e preencher blocos de 9 dígitos
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): BigInteiro(String)");
+        if (val == null || val.isEmpty()) {
+            throw new InteiroNaoValido("A string não pode ser nula nem vazia.");
+        }
+
+        int indice = 0;
+        int sinalLido = 1;
+        char primeiro = val.charAt(0);
+        if (primeiro == '-') {
+            sinalLido = -1;
+            indice = 1;
+        } else if (primeiro == '+') {
+            indice = 1;
+        }
+
+        if (indice == val.length()) {
+            throw new InteiroNaoValido("Inteiro inválido (sem dígitos): " + val);
+        }
+
+        for (int i = indice; i < val.length(); i++) {
+            char c = val.charAt(i);
+            if (c < '0' || c > '9') {
+                throw new InteiroNaoValido("Caractere inválido em inteiro: " + val);
+            }
+        }
+
+        while (indice < val.length() && val.charAt(indice) == '0') {
+            indice++;
+        }
+
+        if (indice == val.length()) {
+            this.digitos = new int[]{0};
+            this.sinal = 0;
+            return;
+        }
+
+        int numDigitos = val.length() - indice;
+        int numBlocos = (numDigitos + DIGITOS_BASE - 1) / DIGITOS_BASE;
+        int[] digitosLidos = new int[numBlocos];
+
+        int indiceBloco = 0;
+        for (int fim = val.length(); fim > indice; fim -= DIGITOS_BASE) {
+            int inicio = Math.max(indice, fim - DIGITOS_BASE);
+            digitosLidos[indiceBloco++] = Integer.parseInt(val.substring(inicio, fim));
+        }
+
+        this.digitos = digitosLidos;
+        this.sinal = sinalLido;
     }
 
     /**
@@ -269,8 +314,27 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      */
     @Override
     public String toString() {
-        // TODO (Parte 1 - Xico): atenção ao preenchimento com zeros à esquerda até 9 dígitos nos blocos internos
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): toString()");
+        if (this.sinal == 0) {
+            return "0";
+        }
+
+        StringBuilder sb = new StringBuilder(this.digitos.length * DIGITOS_BASE + 1);
+        if (this.sinal < 0) {
+            sb.append('-');
+        }
+
+        int ultimo = this.digitos.length - 1;
+        sb.append(this.digitos[ultimo]);
+
+        for (int i = ultimo - 1; i >= 0; i--) {
+            String bloco = Integer.toString(this.digitos[i]);
+            for (int zeros = DIGITOS_BASE - bloco.length(); zeros > 0; zeros--) {
+                sb.append('0');
+            }
+            sb.append(bloco);
+        }
+
+        return sb.toString();
     }
 
     // =========================================================================
@@ -402,14 +466,14 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @return array normalizado sem zeros à esquerda
      */
     private static int[] trimLeadingZeros(int[] arr) {
-        int last = arr.length - 1;
-        while (last > 0 && arr[last] == 0) {
-            last--;
+        int ultimo = arr.length - 1;
+        while (ultimo > 0 && arr[ultimo] == 0) {
+            ultimo--;
         }
-        if (last == arr.length - 1) {
+        if (ultimo == arr.length - 1) {
             return arr;
         }
-        return Arrays.copyOf(arr, last + 1);
+        return Arrays.copyOf(arr, ultimo + 1);
     }
 
     /**
