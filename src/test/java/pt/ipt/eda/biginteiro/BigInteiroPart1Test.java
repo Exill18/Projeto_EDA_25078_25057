@@ -1,12 +1,15 @@
 package pt.ipt.eda.biginteiro;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+
+import java.math.BigInteger;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -211,10 +214,112 @@ class BigInteiroPart1Test {
     }
 
     @Test
-    @Disabled("Milestones 4–5 por implementar na Parte 1 (Xico)")
-    void testesRestantesParte1PorImplementar() {
-        // TODO (Parte 1 - Xico):
-        // - M4: add() e sub()
-        // - M5: BigInteiro(long), valorDe(long), intValue(), longValue()
+    void addComTodasCombinacoesDeSinais() {
+        BigInteiro a = new BigInteiro("15000000000");
+        BigInteiro b = new BigInteiro("25000000000");
+
+        assertEquals("40000000000", a.add(b).toString());
+        assertEquals("-40000000000", a.negar().add(b.negar()).toString());
+        assertEquals("-10000000000", a.add(b.negar()).toString());
+        assertEquals("10000000000", a.negar().add(b).toString());
+        assertEquals(BigInteiro.ZERO, a.add(a.negar()));
+        assertEquals(a, a.add(BigInteiro.ZERO));
+        assertEquals(a, BigInteiro.ZERO.add(a));
+
+        assertThrows(NullPointerException.class, () -> a.add(null));
+    }
+
+    @Test
+    void subComTodasCombinacoesDeSinais() {
+        BigInteiro a = new BigInteiro("15000000000");
+        BigInteiro b = new BigInteiro("25000000000");
+
+        assertEquals("-10000000000", a.sub(b).toString());
+        assertEquals("10000000000", b.sub(a).toString());
+        assertEquals("40000000000", a.sub(b.negar()).toString());
+        assertEquals("-40000000000", a.negar().sub(b).toString());
+        assertEquals("10000000000", a.negar().sub(b.negar()).toString());
+        assertEquals(BigInteiro.ZERO, a.sub(a));
+        assertEquals(a.negar(), BigInteiro.ZERO.sub(a));
+
+        assertThrows(NullPointerException.class, () -> a.sub(null));
+    }
+
+    @Test
+    void addESubComTransporteEEmprestimoEmCascata() {
+        BigInteiro noves = new BigInteiro("999999999999999999999999999");
+        BigInteiro potencia = new BigInteiro("1000000000000000000000000000");
+
+        assertEquals(potencia, noves.add(BigInteiro.UM));
+        assertEquals(noves, potencia.sub(BigInteiro.UM));
+        assertEquals("1", new BigInteiro("1000000000000000000").sub(new BigInteiro("999999999999999999")).toString());
+        assertEquals("-1", new BigInteiro("999999999999999999").sub(new BigInteiro("1000000000000000000")).toString());
+    }
+
+    @Test
+    void addESubValidadosContraBigIntegerComNumerosAleatorios() {
+        Random aleatorio = new Random(42);
+        for (int i = 0; i < 200; i++) {
+            int bitsA = 1 + aleatorio.nextInt(250);
+            int bitsB = 1 + aleatorio.nextInt(250);
+            BigInteger refA = new BigInteger(bitsA, aleatorio);
+            BigInteger refB = new BigInteger(bitsB, aleatorio);
+            if (aleatorio.nextBoolean()) {
+                refA = refA.negate();
+            }
+            if (aleatorio.nextBoolean()) {
+                refB = refB.negate();
+            }
+
+            BigInteiro meuA = new BigInteiro(refA.toString());
+            BigInteiro meuB = new BigInteiro(refB.toString());
+
+            assertEquals(refA.add(refB).toString(), meuA.add(meuB).toString());
+            assertEquals(refA.subtract(refB).toString(), meuA.sub(meuB).toString());
+        }
+    }
+
+    @Test
+    void construtorLongEValorDeConvertemCorretamente() {
+        assertEquals("0", new BigInteiro(0L).toString());
+        assertEquals("42", new BigInteiro(42L).toString());
+        assertEquals("-42", new BigInteiro(-42L).toString());
+        assertEquals(String.valueOf(Integer.MIN_VALUE), new BigInteiro(Integer.MIN_VALUE).toString());
+        assertEquals(String.valueOf(Integer.MAX_VALUE), new BigInteiro(Integer.MAX_VALUE).toString());
+        assertEquals(String.valueOf(Long.MIN_VALUE), new BigInteiro(Long.MIN_VALUE).toString());
+        assertEquals(String.valueOf(Long.MAX_VALUE), new BigInteiro(Long.MAX_VALUE).toString());
+
+        assertSame(BigInteiro.ZERO, BigInteiro.valorDe(0L));
+        assertSame(BigInteiro.UM, BigInteiro.valorDe(1L));
+        assertSame(BigInteiro.DOIS, BigInteiro.valorDe(2L));
+        assertSame(BigInteiro.DEZ, BigInteiro.valorDe(10L));
+        assertEquals(new BigInteiro("-9223372036854775808"), BigInteiro.valorDe(Long.MIN_VALUE));
+    }
+
+    @Test
+    void intValueConverteNosLimitesELancaExcecaoFora() {
+        assertEquals(0, BigInteiro.ZERO.intValue());
+        assertEquals(42, new BigInteiro("42").intValue());
+        assertEquals(-42, new BigInteiro("-42").intValue());
+        assertEquals(Integer.MIN_VALUE, new BigInteiro(String.valueOf(Integer.MIN_VALUE)).intValue());
+        assertEquals(Integer.MAX_VALUE, new BigInteiro(String.valueOf(Integer.MAX_VALUE)).intValue());
+
+        assertThrows(InteiroNaoValido.class, () -> new BigInteiro("2147483648").intValue());
+        assertThrows(InteiroNaoValido.class, () -> new BigInteiro("-2147483649").intValue());
+        assertThrows(InteiroNaoValido.class, () -> new BigInteiro("999999999999999999999").intValue());
+    }
+
+    @Test
+    void longValueConverteNosLimitesELancaExcecaoFora() {
+        assertEquals(0L, BigInteiro.ZERO.longValue());
+        assertEquals(1234567890123L, new BigInteiro("1234567890123").longValue());
+        assertEquals(-1234567890123L, new BigInteiro("-1234567890123").longValue());
+        assertEquals(Long.MIN_VALUE, new BigInteiro(String.valueOf(Long.MIN_VALUE)).longValue());
+        assertEquals(Long.MIN_VALUE + 1, new BigInteiro(String.valueOf(Long.MIN_VALUE + 1)).longValue());
+        assertEquals(Long.MAX_VALUE, new BigInteiro(String.valueOf(Long.MAX_VALUE)).longValue());
+
+        assertThrows(InteiroNaoValido.class, () -> new BigInteiro("9223372036854775808").longValue());
+        assertThrows(InteiroNaoValido.class, () -> new BigInteiro("-9223372036854775809").longValue());
+        assertThrows(InteiroNaoValido.class, () -> new BigInteiro("1000000000000000000000000000").longValue());
     }
 }

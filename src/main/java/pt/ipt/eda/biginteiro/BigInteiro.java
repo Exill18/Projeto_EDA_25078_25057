@@ -37,6 +37,11 @@ public final class BigInteiro implements Comparable<BigInteiro> {
     /** Constante com o valor {@code 10}. */
     public static final BigInteiro DEZ = new BigInteiro(new int[]{10}, 1);
 
+    private static final BigInteiro MIN_INT = new BigInteiro(Integer.MIN_VALUE);
+    private static final BigInteiro MAX_INT = new BigInteiro(Integer.MAX_VALUE);
+    private static final BigInteiro MIN_LONG = new BigInteiro(Long.MIN_VALUE);
+    private static final BigInteiro MAX_LONG = new BigInteiro(Long.MAX_VALUE);
+
     /** Magnitude em base 10^9, ordem little-endian. */
     private final int[] digitos;
 
@@ -135,8 +140,30 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @param val valor inteiro de 64 bits
      */
     public BigInteiro(long val) {
-        // TODO (Parte 1 - Xico): converter long (incluindo Long.MIN_VALUE) para base 10^9
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): BigInteiro(long)");
+        if (val == 0) {
+            this.digitos = new int[]{0};
+            this.sinal = 0;
+            return;
+        }
+        if (val == Long.MIN_VALUE) {
+            // -9_223_372_036_854_775_808 em base 10^9 (little-endian)
+            this.digitos = new int[]{854_775_808, 223_372_036, 9};
+            this.sinal = -1;
+            return;
+        }
+
+        int sinalLido = val < 0 ? -1 : 1;
+        long restante = Math.abs(val);
+        int[] temporario = new int[3];
+        int quantidade = 0;
+
+        while (restante > 0) {
+            temporario[quantidade++] = (int) (restante % BASE);
+            restante /= BASE;
+        }
+
+        this.digitos = Arrays.copyOf(temporario, quantidade);
+        this.sinal = sinalLido;
     }
 
     /**
@@ -146,8 +173,19 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @return instância de {@code BigInteiro} correspondente a {@code val}
      */
     public static BigInteiro valorDe(long val) {
-        // TODO (Parte 1 - Xico): reutilizar constantes ZERO/UM/DOIS/DEZ quando aplicável
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): valorDe(long)");
+        if (val == 0) {
+            return ZERO;
+        }
+        if (val == 1) {
+            return UM;
+        }
+        if (val == 2) {
+            return DOIS;
+        }
+        if (val == 10) {
+            return DEZ;
+        }
+        return new BigInteiro(val);
     }
 
     /**
@@ -209,8 +247,25 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @throws NullPointerException se {@code val} for {@code null}
      */
     public BigInteiro add(BigInteiro val) {
-        // TODO (Parte 1 - Xico): Objects.requireNonNull(val) e tratar sinais com somarMagnitude/subtrairMagnitude
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): add(BigInteiro)");
+        Objects.requireNonNull(val, "O valor a somar não pode ser null.");
+        if (this.sinal == 0) {
+            return val;
+        }
+        if (val.sinal == 0) {
+            return this;
+        }
+        if (this.sinal == val.sinal) {
+            return new BigInteiro(somarMagnitude(this.digitos, val.digitos), this.sinal);
+        }
+
+        int comparacao = compararMagnitude(this.digitos, val.digitos);
+        if (comparacao == 0) {
+            return ZERO;
+        }
+        if (comparacao > 0) {
+            return new BigInteiro(subtrairMagnitude(this.digitos, val.digitos), this.sinal);
+        }
+        return new BigInteiro(subtrairMagnitude(val.digitos, this.digitos), val.sinal);
     }
 
     /**
@@ -221,8 +276,8 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @throws NullPointerException se {@code val} for {@code null}
      */
     public BigInteiro sub(BigInteiro val) {
-        // TODO (Parte 1 - Xico): Objects.requireNonNull(val) e reutilizar this.add(val.negar())
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): sub(BigInteiro)");
+        Objects.requireNonNull(val, "O valor a subtrair não pode ser null.");
+        return this.add(val.negar());
     }
 
     /**
@@ -302,8 +357,17 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @throws InteiroNaoValido se o valor não couber num {@code int}
      */
     public int intValue() {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): intValue()");
+        if (this.compareTo(MIN_INT) < 0 || this.compareTo(MAX_INT) > 0) {
+            throw new InteiroNaoValido("O valor não cabe num int: " + this);
+        }
+        if (this.sinal == 0) {
+            return 0;
+        }
+        long resultado = 0;
+        for (int i = this.digitos.length - 1; i >= 0; i--) {
+            resultado = resultado * BASE + this.digitos[i];
+        }
+        return (int) (this.sinal < 0 ? -resultado : resultado);
     }
 
     /**
@@ -314,8 +378,20 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @throws InteiroNaoValido se o valor não couber num {@code long}
      */
     public long longValue() {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): longValue()");
+        if (this.compareTo(MIN_LONG) < 0 || this.compareTo(MAX_LONG) > 0) {
+            throw new InteiroNaoValido("O valor não cabe num long: " + this);
+        }
+        if (this.sinal == 0) {
+            return 0L;
+        }
+        if (this.equals(MIN_LONG)) {
+            return Long.MIN_VALUE;
+        }
+        long resultado = 0;
+        for (int i = this.digitos.length - 1; i >= 0; i--) {
+            resultado = resultado * BASE + this.digitos[i];
+        }
+        return this.sinal < 0 ? -resultado : resultado;
     }
 
     /**
@@ -508,16 +584,53 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * Soma duas magnitudes em base 10^9 (little-endian).
      */
     private static int[] somarMagnitude(int[] a, int[] b) {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): somarMagnitude");
+        int tamMax = Math.max(a.length, b.length);
+        int[] resultado = new int[tamMax + 1];
+        long transporte = 0;
+
+        for (int i = 0; i < tamMax; i++) {
+            long soma = transporte;
+            if (i < a.length) {
+                soma += a[i];
+            }
+            if (i < b.length) {
+                soma += b[i];
+            }
+            if (soma >= BASE) {
+                resultado[i] = (int) (soma - BASE);
+                transporte = 1;
+            } else {
+                resultado[i] = (int) soma;
+                transporte = 0;
+            }
+        }
+
+        if (transporte > 0) {
+            resultado[tamMax] = (int) transporte;
+            return resultado;
+        }
+        return Arrays.copyOf(resultado, tamMax);
     }
 
     /**
      * Subtrai duas magnitudes em base 10^9 (little-endian). Pré-condição: {@code a >= b}.
      */
     private static int[] subtrairMagnitude(int[] a, int[] b) {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): subtrairMagnitude");
+        int[] resultado = new int[a.length];
+        int emprestimo = 0;
+
+        for (int i = 0; i < a.length; i++) {
+            int diferenca = a[i] - emprestimo - (i < b.length ? b[i] : 0);
+            if (diferenca < 0) {
+                diferenca += BASE;
+                emprestimo = 1;
+            } else {
+                emprestimo = 0;
+            }
+            resultado[i] = diferenca;
+        }
+
+        return removerZerosEsquerda(resultado);
     }
 
     /**
