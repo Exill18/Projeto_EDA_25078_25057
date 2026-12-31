@@ -285,8 +285,42 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @throws NullPointerException se {@code val} for {@code null}
      */
     public BigInteiro mul(BigInteiro val) {
-        // TODO (Parte 2 - Xaves): multiplicação escolar O(n*m) com acumulador long
-        throw new UnsupportedOperationException("Por implementar (Parte 2 - Xaves): mul(BigInteiro)");
+        Objects.requireNonNull(val, "O multiplicando não pode ser null.");
+
+        if (this.sinal == 0 || val.sinal == 0) {
+            return ZERO;
+        }
+
+        if (this.digitos.length == 1 && this.digitos[0] == 1) {
+            return this.sinal > 0 ? val : val.negar();
+        }
+        if (val.digitos.length == 1 && val.digitos[0] == 1) {
+            return val.sinal > 0 ? this : this.negar();
+        }
+
+        int n = this.digitos.length;
+        int m = val.digitos.length;
+        int[] resultado = new int[n + m];
+
+        for (int i = 0; i < n; i++) {
+            long a = this.digitos[i];
+            if (a == 0) {
+                continue; 
+            }
+
+            long carry = 0;
+            for (int j = 0; j < m; j++) {
+                
+                long prod = a * val.digitos[j] + resultado[i + j] + carry;
+                resultado[i + j] = (int) (prod % BASE);
+                carry = prod / BASE;
+            }
+
+            resultado[i + m] = (int) carry;
+        }
+
+        int sinalResultado = this.sinal * val.sinal;
+        return new BigInteiro(resultado, sinalResultado);
     }
 
     /**
@@ -324,8 +358,41 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @throws ArithmeticException se {@code expoente < 0}
      */
     public BigInteiro pow(int expoente) {
-        // TODO (Parte 2 - Xaves): exponenciação binária rápida O(log e)
-        throw new UnsupportedOperationException("Por implementar (Parte 2 - Xaves): pow(int)");
+        if (expoente < 0) {
+            throw new ArithmeticException("Expoente negativo: " + expoente);
+        }
+
+        // Casos base (inclui 0^0 == 1, igual a java.math.BigInteger.pow).
+        if (expoente == 0) {
+            return UM;
+        }
+        if (expoente == 1) {
+            return this;
+        }
+        if (this.sinal == 0) {
+            return ZERO;
+        }
+        // 1^e = 1; (-1)^e = 1 se e par, -1 se e ímpar.
+        if (this.digitos.length == 1 && this.digitos[0] == 1) {
+            return (this.sinal > 0 || expoente % 2 == 0) ? UM : this;
+        }
+
+        BigInteiro resultado = UM;
+        BigInteiro base = this;
+        int exp = expoente;
+
+        while (exp > 0) {
+            if ((exp & 1) == 1) {
+                resultado = resultado.mul(base);
+            }
+            exp >>= 1; // equivalente a exp /= 2
+
+            if (exp > 0) {
+                base = base.mul(base);
+            }
+        }
+
+        return resultado;
     }
 
     /**
@@ -454,7 +521,30 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * Útil para a pesquisa binária dentro de {@link #divMod(BigInteiro)}.
      */
     private BigInteiro mulByInt(int m) {
-        // TODO (Parte 2 - Xaves)
-        throw new UnsupportedOperationException("Por implementar (Parte 2 - Xaves): mulByInt");
+        if (m < 0 || m >= BASE) {
+            throw new IllegalArgumentException("Multiplicador fora do intervalo [0, BASE - 1]: " + m);
+        }
+
+        if (this.sinal == 0 || m == 0) {
+            return ZERO;
+        }
+        if (m == 1) {
+            return this.abs();
+        }
+
+        int[] resultado = new int[this.digitos.length + 1];
+        long carry = 0; 
+
+        for (int i = 0; i < this.digitos.length; i++) {
+           
+            long prod = (long) this.digitos[i] * m + carry;
+
+            resultado[i] = (int) (prod % BASE); 
+            carry = prod / BASE;                
+        }
+
+        resultado[this.digitos.length] = (int) carry;
+
+        return new BigInteiro(resultado, 1);
     }
 }
