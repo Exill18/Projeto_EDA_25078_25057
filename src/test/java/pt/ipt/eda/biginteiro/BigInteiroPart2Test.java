@@ -4,8 +4,8 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 /**
- * Testes unitários da Parte 2 (Xaves): mul, div, mod, pow, modPow, isPrime,
- * gcd, lcm, factorial e fuzzing controlado contra java.math.BigInteger.
+ * Testes unitários da Parte 2 (Xaves): mul, div, mod, pow, potenciaModular, isPrime,
+ * mdc, mmc, fatorial e fuzzing controlado contra java.math.BigInteger.
  */
 class BigInteiroPart2Test {
 
@@ -16,9 +16,9 @@ class BigInteiroPart2Test {
         // - mul() (sinais, 0, 1, -1, múltiplos blocos, números grandes)
         // - div() e mod() (zero, |a|<|b|, 1 bloco e vários blocos, identidade a == (a/b)*b + (a%b))
         // - pow() (0^0, 0^5, negativos, expoente negativo -> ArithmeticException)
-        // - modPow()
+        // - potenciaModular()
         // - isPrime() (negativos, 0, 1, primos, compostos, Carmichael, primos > 18 e > 30 dígitos)
-        // - gcd(), lcm(), factorial()
+        // - mdc(), mmc(), fatorial()
         // - Fuzzing com semente fixa (new Random(42)) comparando com java.math.BigInteger
     }
 }

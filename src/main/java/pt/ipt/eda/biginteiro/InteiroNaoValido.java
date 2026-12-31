@@ -19,19 +19,19 @@ public class InteiroNaoValido extends RuntimeException {
     /**
      * Cria uma exceção com uma mensagem descritiva do erro.
      *
-     * @param message descrição do erro ocorrido
+     * @param mensagem descrição do erro ocorrido
      */
-    public InteiroNaoValido(String message) {
-        super(message);
+    public InteiroNaoValido(String mensagem) {
+        super(mensagem);
     }
 
     /**
      * Cria uma exceção com mensagem descritiva e causa original.
      *
-     * @param message descrição do erro ocorrido
-     * @param cause   exceção que originou este erro
+     * @param mensagem descrição do erro ocorrido
+     * @param causa    exceção que originou este erro
      */
-    public InteiroNaoValido(String message, Throwable cause) {
-        super(message, cause);
+    public InteiroNaoValido(String mensagem, Throwable causa) {
+        super(mensagem, causa);
     }
 }

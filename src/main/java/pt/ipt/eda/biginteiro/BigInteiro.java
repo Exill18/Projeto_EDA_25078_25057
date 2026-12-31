@@ -1,19 +1,20 @@
 package pt.ipt.eda.biginteiro;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * Representação imutável de um número inteiro com sinal e precisão arbitrária.
  *
  * <p>A magnitude é armazenada num array de {@code int} em base {@code 1_000_000_000} (10^9)
- * em ordem <em>little-endian</em> ({@code digits[0]} corresponde aos 9 dígitos menos significativos).
- * O sinal é armazenado em {@code sign} ({@code -1} negativo, {@code 0} zero, {@code 1} positivo).</p>
+ * em ordem <em>little-endian</em> ({@code digitos[0]} corresponde aos 9 dígitos menos significativos).
+ * O sinal é armazenado em {@code sinal} ({@code -1} negativo, {@code 0} zero, {@code 1} positivo).</p>
  *
  * <p>Invariantes internos:</p>
  * <ul>
- *     <li>O valor zero é sempre representado por {@code sign == 0} e {@code digits = {0}}.</li>
- *     <li>Para {@code sign != 0}, o último elemento {@code digits[digits.length - 1]} é sempre maior que 0.</li>
- *     <li>Cada elemento {@code digits[i]} está sempre no intervalo {@code [0, 999_999_999]}.</li>
+ *     <li>O valor zero é sempre representado por {@code sinal == 0} e {@code digitos = {0}}.</li>
+ *     <li>Para {@code sinal != 0}, o último elemento {@code digitos[digitos.length - 1]} é sempre maior que 0.</li>
+ *     <li>Cada elemento {@code digitos[i]} está sempre no intervalo {@code [0, 999_999_999]}.</li>
  * </ul>
  */
 public final class BigInteiro implements Comparable<BigInteiro> {
@@ -22,40 +23,40 @@ public final class BigInteiro implements Comparable<BigInteiro> {
     private static final int BASE = 1_000_000_000;
 
     /** Número de dígitos decimais armazenados por cada bloco da base. */
-    private static final int BASE_DIGITS = 9;
+    private static final int DIGITOS_BASE = 9;
 
     /** Constante com o valor {@code 0}. */
     public static final BigInteiro ZERO = new BigInteiro(new int[]{0}, 0);
 
     /** Constante com o valor {@code 1}. */
-    public static final BigInteiro ONE = new BigInteiro(new int[]{1}, 1);
+    public static final BigInteiro UM = new BigInteiro(new int[]{1}, 1);
 
     /** Constante com o valor {@code 2}. */
-    public static final BigInteiro TWO = new BigInteiro(new int[]{2}, 1);
+    public static final BigInteiro DOIS = new BigInteiro(new int[]{2}, 1);
 
     /** Constante com o valor {@code 10}. */
-    public static final BigInteiro TEN = new BigInteiro(new int[]{10}, 1);
+    public static final BigInteiro DEZ = new BigInteiro(new int[]{10}, 1);
 
     /** Magnitude em base 10^9, ordem little-endian. */
-    private final int[] digits;
+    private final int[] digitos;
 
     /** Sinal: {@code -1} (negativo), {@code 0} (zero) ou {@code 1} (positivo). */
-    private final int sign;
+    private final int sinal;
 
     /**
      * Construtor interno que normaliza automaticamente zeros à esquerda e garante os invariantes.
      *
-     * @param digits magnitude em base 10^9 (little-endian)
-     * @param sign   sinal pretendido ({@code -1}, {@code 0} ou {@code 1})
+     * @param digitos magnitude em base 10^9 (little-endian)
+     * @param sinal   sinal pretendido ({@code -1}, {@code 0} ou {@code 1})
      */
-    private BigInteiro(int[] digits, int sign) {
-        int[] normalized = trimLeadingZeros(digits);
-        if (normalized.length == 1 && normalized[0] == 0) {
-            this.digits = new int[]{0};
-            this.sign = 0;
+    private BigInteiro(int[] digitos, int sinal) {
+        int[] normalizados = removerZerosEsquerda(digitos);
+        if (normalizados.length == 1 && normalizados[0] == 0) {
+            this.digitos = new int[]{0};
+            this.sinal = 0;
         } else {
-            this.digits = normalized;
-            this.sign = sign < 0 ? -1 : 1;
+            this.digitos = normalizados;
+            this.sinal = sinal < 0 ? -1 : 1;
         }
     }
 
@@ -67,8 +68,8 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * Construtor por defeito que cria um {@code BigInteiro} com o valor {@code 0}.
      */
     public BigInteiro() {
-        // TODO (Parte 1 - Xico): inicializar com 0 (sign = 0, digits = {0})
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): BigInteiro()");
+        this.digitos = new int[]{0};
+        this.sinal = 0;
     }
 
     /**
@@ -79,8 +80,53 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @throws InteiroNaoValido se {@code val} for {@code null}, vazia ou não representar um inteiro válido
      */
     public BigInteiro(String val) {
-        // TODO (Parte 1 - Xico): validar string, ler sinal, ignorar zeros à esquerda e preencher blocos de 9 dígitos
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): BigInteiro(String)");
+        if (val == null || val.isEmpty()) {
+            throw new InteiroNaoValido("A string não pode ser nula nem vazia.");
+        }
+
+        int indice = 0;
+        int sinalLido = 1;
+        char primeiro = val.charAt(0);
+        if (primeiro == '-') {
+            sinalLido = -1;
+            indice = 1;
+        } else if (primeiro == '+') {
+            indice = 1;
+        }
+
+        if (indice == val.length()) {
+            throw new InteiroNaoValido("Inteiro inválido (sem dígitos): " + val);
+        }
+
+        for (int i = indice; i < val.length(); i++) {
+            char c = val.charAt(i);
+            if (c < '0' || c > '9') {
+                throw new InteiroNaoValido("Caractere inválido em inteiro: " + val);
+            }
+        }
+
+        while (indice < val.length() && val.charAt(indice) == '0') {
+            indice++;
+        }
+
+        if (indice == val.length()) {
+            this.digitos = new int[]{0};
+            this.sinal = 0;
+            return;
+        }
+
+        int numDigitos = val.length() - indice;
+        int numBlocos = (numDigitos + DIGITOS_BASE - 1) / DIGITOS_BASE;
+        int[] digitosLidos = new int[numBlocos];
+
+        int indiceBloco = 0;
+        for (int fim = val.length(); fim > indice; fim -= DIGITOS_BASE) {
+            int inicio = Math.max(indice, fim - DIGITOS_BASE);
+            digitosLidos[indiceBloco++] = Integer.parseInt(val.substring(inicio, fim));
+        }
+
+        this.digitos = digitosLidos;
+        this.sinal = sinalLido;
     }
 
     /**
@@ -99,9 +145,9 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @param val valor inteiro de 64 bits
      * @return instância de {@code BigInteiro} correspondente a {@code val}
      */
-    public static BigInteiro valueOf(long val) {
-        // TODO (Parte 1 - Xico): reutilizar constantes ZERO/ONE/TWO/TEN quando aplicável
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): valueOf(long)");
+    public static BigInteiro valorDe(long val) {
+        // TODO (Parte 1 - Xico): reutilizar constantes ZERO/UM/DOIS/DEZ quando aplicável
+        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): valorDe(long)");
     }
 
     /**
@@ -110,8 +156,10 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @return {@code |this|}
      */
     public BigInteiro abs() {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): abs()");
+        if (this.sinal >= 0) {
+            return this;
+        }
+        return new BigInteiro(this.digitos, 1);
     }
 
     /**
@@ -119,19 +167,20 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      *
      * @return {@code -this}
      */
-    public BigInteiro negate() {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): negate()");
+    public BigInteiro negar() {
+        if (this.sinal == 0) {
+            return this;
+        }
+        return new BigInteiro(this.digitos, -this.sinal);
     }
 
     /**
-     * Devolve a função sinal deste número.
+     * Devolve o sinal deste número.
      *
      * @return {@code -1} se negativo, {@code 0} se zero ou {@code 1} se positivo
      */
-    public int signum() {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): signum()");
+    public int obterSinal() {
+        return this.sinal;
     }
 
     /**
@@ -139,9 +188,8 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      *
      * @return {@code true} se {@code this == 0}, {@code false} caso contrário
      */
-    public boolean isZero() {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): isZero()");
+    public boolean eZero() {
+        return this.sinal == 0;
     }
 
     /**
@@ -149,9 +197,8 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      *
      * @return {@code true} se {@code this} for par, {@code false} caso contrário
      */
-    public boolean isEven() {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): isEven()");
+    public boolean ePar() {
+        return (this.digitos[0] % 2) == 0;
     }
 
     /**
@@ -162,7 +209,7 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @throws NullPointerException se {@code val} for {@code null}
      */
     public BigInteiro add(BigInteiro val) {
-        // TODO (Parte 1 - Xico): Objects.requireNonNull(val) e tratar sinais com addMagnitude/subMagnitude
+        // TODO (Parte 1 - Xico): Objects.requireNonNull(val) e tratar sinais com somarMagnitude/subtrairMagnitude
         throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): add(BigInteiro)");
     }
 
@@ -174,7 +221,7 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @throws NullPointerException se {@code val} for {@code null}
      */
     public BigInteiro sub(BigInteiro val) {
-        // TODO (Parte 1 - Xico): Objects.requireNonNull(val) e reutilizar this.add(val.negate())
+        // TODO (Parte 1 - Xico): Objects.requireNonNull(val) e reutilizar this.add(val.negar())
         throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): sub(BigInteiro)");
     }
 
@@ -187,32 +234,37 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      */
     @Override
     public int compareTo(BigInteiro val) {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): compareTo(BigInteiro)");
+        Objects.requireNonNull(val, "O valor a comparar não pode ser null.");
+        if (this.sinal != val.sinal) {
+            return Integer.compare(this.sinal, val.sinal);
+        }
+        if (this.sinal == 0) {
+            return 0;
+        }
+        int comparacao = compararMagnitude(this.digitos, val.digitos);
+        return this.sinal > 0 ? comparacao : -comparacao;
     }
 
     /**
      * Devolve o menor entre este número e {@code val}.
      *
      * @param val número a comparar
-     * @return {@code min(this, val)}
+     * @return {@code minimo(this, val)}
      * @throws NullPointerException se {@code val} for {@code null}
      */
-    public BigInteiro min(BigInteiro val) {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): min(BigInteiro)");
+    public BigInteiro minimo(BigInteiro val) {
+        return this.compareTo(val) <= 0 ? this : val;
     }
 
     /**
      * Devolve o maior entre este número e {@code val}.
      *
      * @param val número a comparar
-     * @return {@code max(this, val)}
+     * @return {@code maximo(this, val)}
      * @throws NullPointerException se {@code val} for {@code null}
      */
-    public BigInteiro max(BigInteiro val) {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): max(BigInteiro)");
+    public BigInteiro maximo(BigInteiro val) {
+        return this.compareTo(val) >= 0 ? this : val;
     }
 
     /**
@@ -223,8 +275,13 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      */
     @Override
     public boolean equals(Object x) {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): equals(Object)");
+        if (this == x) {
+            return true;
+        }
+        if (!(x instanceof BigInteiro outro)) {
+            return false;
+        }
+        return this.sinal == outro.sinal && Arrays.equals(this.digitos, outro.digitos);
     }
 
     /**
@@ -234,8 +291,7 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      */
     @Override
     public int hashCode() {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): hashCode()");
+        return 31 * Integer.hashCode(this.sinal) + Arrays.hashCode(this.digitos);
     }
 
     /**
@@ -269,8 +325,27 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      */
     @Override
     public String toString() {
-        // TODO (Parte 1 - Xico): atenção ao preenchimento com zeros à esquerda até 9 dígitos nos blocos internos
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): toString()");
+        if (this.sinal == 0) {
+            return "0";
+        }
+
+        StringBuilder sb = new StringBuilder(this.digitos.length * DIGITOS_BASE + 1);
+        if (this.sinal < 0) {
+            sb.append('-');
+        }
+
+        int ultimo = this.digitos.length - 1;
+        sb.append(this.digitos[ultimo]);
+
+        for (int i = ultimo - 1; i >= 0; i--) {
+            String bloco = Integer.toString(this.digitos[i]);
+            for (int zeros = DIGITOS_BASE - bloco.length(); zeros > 0; zeros--) {
+                sb.append('0');
+            }
+            sb.append(bloco);
+        }
+
+        return sb.toString();
     }
 
     // =========================================================================
@@ -332,7 +407,7 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @throws ArithmeticException  se {@code val} for zero
      */
     public BigInteiro div(BigInteiro val) {
-        // TODO (Parte 2 - Xaves): delegar em divMod(val)[0]
+        // TODO (Parte 2 - Xaves): delegar em dividirComResto(val)[0]
         throw new UnsupportedOperationException("Por implementar (Parte 2 - Xaves): div(BigInteiro)");
     }
 
@@ -346,7 +421,7 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @throws ArithmeticException  se {@code val} for zero
      */
     public BigInteiro mod(BigInteiro val) {
-        // TODO (Parte 2 - Xaves): delegar em divMod(val)[1]
+        // TODO (Parte 2 - Xaves): delegar em dividirComResto(val)[1]
         throw new UnsupportedOperationException("Por implementar (Parte 2 - Xaves): mod(BigInteiro)");
     }
 
@@ -396,17 +471,17 @@ public final class BigInteiro implements Comparable<BigInteiro> {
     }
 
     /**
-     * Calcula a exponenciação modular {@code this^exp mod mod}.
+     * Calcula a exponenciação modular {@code this^expoente mod modulo}.
      *
-     * @param exp expoente não negativo
-     * @param mod módulo estritamente positivo
-     * @return resultado de {@code (this^exp) mod mod}
-     * @throws NullPointerException se {@code exp} ou {@code mod} forem {@code null}
-     * @throws ArithmeticException  se {@code exp < 0} ou {@code mod <= 0}
+     * @param expoente expoente não negativo
+     * @param modulo   módulo estritamente positivo
+     * @return resultado de {@code (this^expoente) mod modulo}
+     * @throws NullPointerException se {@code expoente} ou {@code modulo} forem {@code null}
+     * @throws ArithmeticException  se {@code expoente < 0} ou {@code modulo <= 0}
      */
-    public BigInteiro modPow(BigInteiro exp, BigInteiro mod) {
+    public BigInteiro potenciaModular(BigInteiro expoente, BigInteiro modulo) {
         // TODO (Parte 2 - Xaves): reutilizado por Miller-Rabin em isPrime()
-        throw new UnsupportedOperationException("Por implementar (Parte 2 - Xaves): modPow(BigInteiro, BigInteiro)");
+        throw new UnsupportedOperationException("Por implementar (Parte 2 - Xaves): potenciaModular(BigInteiro, BigInteiro)");
     }
 
     /**
@@ -425,24 +500,24 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * Calcula o máximo divisor comum entre {@code this} e {@code val} (algoritmo de Euclides).
      *
      * @param val segundo operando
-     * @return {@code gcd(|this|, |val|)}
+     * @return {@code mdc(|this|, |val|)}
      * @throws NullPointerException se {@code val} for {@code null}
      */
-    public BigInteiro gcd(BigInteiro val) {
+    public BigInteiro mdc(BigInteiro val) {
         // TODO (Parte 2 - Xaves): algoritmo de Euclides
-        throw new UnsupportedOperationException("Por implementar (Parte 2 - Xaves): gcd(BigInteiro)");
+        throw new UnsupportedOperationException("Por implementar (Parte 2 - Xaves): mdc(BigInteiro)");
     }
 
     /**
      * Calcula o mínimo múltiplo comum entre {@code this} e {@code val}.
      *
      * @param val segundo operando
-     * @return {@code lcm(|this|, |val|)} (ou {@code 0} se algum operando for {@code 0})
+     * @return {@code mmc(|this|, |val|)} (ou {@code 0} se algum operando for {@code 0})
      * @throws NullPointerException se {@code val} for {@code null}
      */
-    public BigInteiro lcm(BigInteiro val) {
-        // TODO (Parte 2 - Xaves): (|this| / gcd(this, val)) * |val|
-        throw new UnsupportedOperationException("Por implementar (Parte 2 - Xaves): lcm(BigInteiro)");
+    public BigInteiro mmc(BigInteiro val) {
+        // TODO (Parte 2 - Xaves): (|this| / mdc(this, val)) * |val|
+        throw new UnsupportedOperationException("Por implementar (Parte 2 - Xaves): mmc(BigInteiro)");
     }
 
     /**
@@ -452,9 +527,9 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * @return {@code n!}
      * @throws IllegalArgumentException se {@code n < 0}
      */
-    public static BigInteiro factorial(int n) {
+    public static BigInteiro fatorial(int n) {
         // TODO (Parte 2 - Xaves)
-        throw new UnsupportedOperationException("Por implementar (Parte 2 - Xaves): factorial(int)");
+        throw new UnsupportedOperationException("Por implementar (Parte 2 - Xaves): fatorial(int)");
     }
 
     // =========================================================================
@@ -465,18 +540,18 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      * Remove blocos {@code 0} à esquerda (final do array em ordem little-endian),
      * preservando pelo menos um elemento ({@code {0}} para zero).
      *
-     * @param arr array de blocos
+     * @param blocos array de blocos
      * @return array normalizado sem zeros à esquerda
      */
-    private static int[] trimLeadingZeros(int[] arr) {
-        int last = arr.length - 1;
-        while (last > 0 && arr[last] == 0) {
-            last--;
+    private static int[] removerZerosEsquerda(int[] blocos) {
+        int ultimo = blocos.length - 1;
+        while (ultimo > 0 && blocos[ultimo] == 0) {
+            ultimo--;
         }
-        if (last == arr.length - 1) {
-            return arr;
+        if (ultimo == blocos.length - 1) {
+            return blocos;
         }
-        return Arrays.copyOf(arr, last + 1);
+        return Arrays.copyOf(blocos, ultimo + 1);
     }
 
     /**
@@ -484,25 +559,32 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      *
      * @return negativo se {@code a < b}, {@code 0} se iguais, positivo se {@code a > b}
      */
-    private static int compareMagnitude(int[] a, int[] b) {
-        // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): compareMagnitude");
+    private static int compararMagnitude(int[] a, int[] b) {
+        if (a.length != b.length) {
+            return Integer.compare(a.length, b.length);
+        }
+        for (int i = a.length - 1; i >= 0; i--) {
+            if (a[i] != b[i]) {
+                return Integer.compare(a[i], b[i]);
+            }
+        }
+        return 0;
     }
 
     /**
      * Soma duas magnitudes em base 10^9 (little-endian).
      */
-    private static int[] addMagnitude(int[] a, int[] b) {
+    private static int[] somarMagnitude(int[] a, int[] b) {
         // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): addMagnitude");
+        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): somarMagnitude");
     }
 
     /**
      * Subtrai duas magnitudes em base 10^9 (little-endian). Pré-condição: {@code a >= b}.
      */
-    private static int[] subMagnitude(int[] a, int[] b) {
+    private static int[] subtrairMagnitude(int[] a, int[] b) {
         // TODO (Parte 1 - Xico)
-        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): subMagnitude");
+        throw new UnsupportedOperationException("Por implementar (Parte 1 - Xico): subtrairMagnitude");
     }
 
     /**
@@ -511,14 +593,14 @@ public final class BigInteiro implements Comparable<BigInteiro> {
      *
      * @return array {@code {quociente, resto}}
      */
-    private BigInteiro[] divMod(BigInteiro val) {
+    private BigInteiro[] dividirComResto(BigInteiro val) {
         // TODO (Parte 2 - Xaves)
-        throw new UnsupportedOperationException("Por implementar (Parte 2 - Xaves): divMod");
+        throw new UnsupportedOperationException("Por implementar (Parte 2 - Xaves): dividirComResto");
     }
 
     /**
      * Multiplica a magnitude deste número por um inteiro no intervalo {@code [0, BASE - 1]}.
-     * Útil para a pesquisa binária dentro de {@link #divMod(BigInteiro)}.
+     * Útil para a pesquisa binária dentro de {@link #dividirComResto(BigInteiro)}.
      */
     private BigInteiro mulByInt(int m) {
         if (m < 0 || m >= BASE) {
